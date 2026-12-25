@@ -37,6 +37,8 @@ def main() -> int:
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
 
     handle = _require_env("BSKY_HANDLE")
     app_password = _require_env("BSKY_APP_PASSWORD")
