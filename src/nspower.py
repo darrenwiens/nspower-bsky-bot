@@ -152,7 +152,7 @@ class NSPowerClient:
             qk = queue.pop(0)
             url = f"{self.base_url}/{directory}/outages/{qk}.json"
             resp = self.session.get(url, timeout=self.timeout)
-            if resp.status_code == 404 or not resp.content:
+            if resp.status_code in (403, 404) or not resp.content:
                 continue
             resp.raise_for_status()
             items = resp.json().get("file_data") or []
