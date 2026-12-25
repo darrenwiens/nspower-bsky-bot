@@ -1,3 +1,4 @@
+[![NS Power Bluesky DM Bot](https://github.com/darrenwiens/nspower-bsky-bot/actions/workflows/bot.yml/badge.svg?event=schedule)](https://github.com/darrenwiens/nspower-bsky-bot/actions/workflows/bot.yml)
 # NS Power Outage Bluesky DM Bot
 
 A privacy-first Bluesky bot that polls the [Nova Scotia Power Outage Map](https://outagemap.nspower.ca/external/default.html) every 10 minutes and sends **private Direct Message** alerts when an outage starts, changes (ETR, cause, crew status, customer count), or resolves at a user's watched location.
