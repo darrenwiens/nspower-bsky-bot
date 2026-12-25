@@ -290,6 +290,7 @@ def run_once(
             summary["missed_polls"] = 0
             active_tracked[o.key] = summary
 
+        had_existing = convo_id in watches
         watches[convo_id] = {
             "lat": lat,
             "lon": lon,
@@ -298,10 +299,16 @@ def run_once(
             "active_outages": active_tracked,
         }
 
+        header = (
+            f"👀 New location watch started — your previous watch has been replaced (fallback radius {radius_km:g} km)."
+            if had_existing
+            else f"👀 Location watch saved (fallback radius {radius_km:g} km)."
+        )
+
         if matches:
             blocks = [_format_outage_block(o, in_p, d) for o, in_p, d in matches[:3]]
             msg = (
-                f"👀 Location watch saved (fallback radius {radius_km:g} km).\n\n"
+                f"{header}\n\n"
                 f"⚡ {len(matches)} active outage(s) right now:\n\n"
                 + "\n\n".join(blocks)
                 + "\n\nI'll DM you when the ETR/status changes or when power is restored. "
@@ -310,7 +317,7 @@ def run_once(
             )
         else:
             msg = (
-                f"👀 Location watch saved (fallback radius {radius_km:g} km).\n\n"
+                f"{header}\n\n"
                 "✅ No active NS Power outages at your location right now. "
                 "I'll DM you if an outage starts, updates, or resolves.\n"
                 "Reply 'status' to check anytime, or 'stop' to unsubscribe."
