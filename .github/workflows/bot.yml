@@ -3,7 +3,7 @@ name: NS Power Bluesky DM Bot
 on:
   schedule:
     # Poll every 10 minutes, offset off the top of the hour to reduce queue jitter
-    - cron: '3-59/10 * * * *'
+    - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
 
 concurrency:
