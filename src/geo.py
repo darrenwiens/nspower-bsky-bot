@@ -5,6 +5,9 @@ from __future__ import annotations
 import math
 import re
 from typing import Iterable, Optional, Sequence, Tuple
+from urllib.parse import urlparse
+
+import requests
 
 # Approximate bounding box for Nova Scotia (including Cape Breton & Sable Island margin)
 NS_MIN_LAT = 43.2
@@ -16,13 +19,22 @@ DEFAULT_RADIUS_KM = 2.0
 MIN_RADIUS_KM = 0.5
 MAX_RADIUS_KM = 25.0
 
+# Allowlisted map URL shorteners safe to follow via HTTP redirect
+_SHORT_MAP_HOSTS = frozenset({"maps.app.goo.gl", "goo.gl", "g.co", "maps.apple"})
+_URL_RE = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
+
 # Matches optional radius like "3km" or "2.5 km"
 _RADIUS_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*km\b", re.IGNORECASE)
 
-# Matches Google/Apple Maps URL coordinate patterns first
+# Matches Google/Apple Maps URL coordinate patterns first.
+# Note: !3d<lat>!4d<lon> is the exact place pin; @<lat>,<lon> is the map viewport center.
 _URL_COORD_PATTERNS = [
+    re.compile(r"!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)"),
     re.compile(r"@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)"),
-    re.compile(r"[?&](?:q|ll|query|coordinate)=(-?\d{1,2}\.\d+)(?:,|%2C)\s*(-?\d{1,3}\.\d+)", re.IGNORECASE),
+    re.compile(
+        r"[?&](?:q|ll|query|coordinate)=(-?\d{1,2}\.\d+)(?:,|%2C)\s*(-?\d{1,3}\.\d+)",
+        re.IGNORECASE,
+    ),
 ]
 
 # Matches plain "44.6488, -63.5752" or "44.6488 -63.5752"
@@ -101,26 +113,60 @@ def is_in_nova_scotia(lat: float, lon: float) -> bool:
     return NS_MIN_LAT <= lat <= NS_MAX_LAT and NS_MIN_LON <= lon <= NS_MAX_LON
 
 
+def _expand_short_map_urls(text: str, timeout: int = 10) -> str:
+    """Resolve allowlisted short map links (e.g. maps.app.goo.gl) via HTTP redirect."""
+    expanded_parts: list[str] = []
+    for match in _URL_RE.finditer(text):
+        url = match.group(0).rstrip(".,);]")
+        host = (urlparse(url).hostname or "").lower()
+        if host not in _SHORT_MAP_HOSTS:
+            continue
+        try:
+            with requests.get(
+                url,
+                allow_redirects=True,
+                timeout=timeout,
+                stream=True,
+                headers={"User-Agent": "nspower-bsky-dm-bot/1.0"},
+            ) as resp:
+                if resp.url and resp.url != url:
+                    expanded_parts.append(resp.url)
+        except requests.RequestException:
+            continue
+    return f"{text} {' '.join(expanded_parts)}".strip() if expanded_parts else text
+
+
+def _extract_lat_lon(text: str) -> Optional[Tuple[float, float]]:
+    for pattern in _URL_COORD_PATTERNS:
+        m = pattern.search(text)
+        if m:
+            return float(m.group(1)), float(m.group(2))
+
+    m = _PLAIN_COORD_RE.search(text)
+    if m:
+        return float(m.group(1)), float(m.group(2))
+    return None
+
+
 def parse_coordinates(text: str) -> Optional[Tuple[float, float, float]]:
     """Extract (lat, lon, radius_km) from plain text or a Google/Apple Maps URL.
 
+    Supports full Google/Apple Maps links (including !3d/!4d pin coords) and
+    shortened share links like maps.app.goo.gl.
     Returns None if no valid coordinate pair is found.
     """
     if not text:
         return None
 
-    lat = lon = None
-    for pattern in _URL_COORD_PATTERNS:
-        m = pattern.search(text)
-        if m:
-            lat, lon = float(m.group(1)), float(m.group(2))
-            break
+    coords = _extract_lat_lon(text)
+    if coords is None:
+        expanded = _expand_short_map_urls(text)
+        if expanded != text:
+            coords = _extract_lat_lon(expanded)
+    if coords is None:
+        return None
 
-    if lat is None:
-        m = _PLAIN_COORD_RE.search(text)
-        if not m:
-            return None
-        lat, lon = float(m.group(1)), float(m.group(2))
+    lat, lon = coords
 
     # Reject impossible coordinates
     if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):

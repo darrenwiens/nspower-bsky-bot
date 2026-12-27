@@ -89,12 +89,21 @@ class BlueskyDMClient:
                     if text is None or sender_did == self.bot_did:
                         continue
 
+                    # Bluesky clients truncate long URLs in msg.text ("..."),
+                    # storing the full URL in msg.facets -> features -> uri.
+                    full_text = text.strip()
+                    for facet in getattr(msg, "facets", None) or []:
+                        for feat in getattr(facet, "features", None) or []:
+                            uri = getattr(feat, "uri", None)
+                            if uri and uri not in full_text:
+                                full_text = f"{full_text} {uri}".strip()
+
                     unseen_for_convo.append(
                         IncomingDM(
                             convo_id=convo_id,
                             message_id=msg_id,
                             sender_did=sender_did,
-                            text=text.strip(),
+                            text=full_text,
                             sent_at=str(getattr(msg, "sent_at", "") or ""),
                         )
                     )

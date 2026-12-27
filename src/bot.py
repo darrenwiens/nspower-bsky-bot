@@ -36,10 +36,9 @@ HELP_TEXT = (
     "NS Power Outage Watch Bot (Private DM)\n\n"
     "Commands:\n"
     "• Send coordinates (e.g. 44.6488, -63.5752) or paste a Google/Apple Maps link to watch a location.\n"
-    "• Optional fallback radius: 44.6488, -63.5752 3km (default 2km).\n"
+    "• Optional search radius: 44.6488, -63.5752 3km (default: within 2 km).\n"
     "• Send 'status' to check your watched location right now.\n"
-    "• Send 'stop' to unsubscribe and delete your saved coordinates.\n\n"
-    "Privacy tip: Your coordinates are stored encrypted and never posted publicly."
+    "• Send 'stop' to unsubscribe and delete your saved coordinates."
 )
 
 
@@ -300,9 +299,9 @@ def run_once(
         }
 
         header = (
-            f"👀 New location watch started — your previous watch has been replaced (fallback radius {radius_km:g} km)."
+            f"👀 New location watch started — your previous watch has been replaced (monitoring within {radius_km:g} km)."
             if had_existing
-            else f"👀 Location watch saved (fallback radius {radius_km:g} km)."
+            else f"👀 Location watch saved (monitoring within {radius_km:g} km)."
         )
 
         if matches:

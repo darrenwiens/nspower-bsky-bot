@@ -98,12 +98,12 @@ class TestEncryptionRoundTrip(unittest.TestCase):
         sample = {
             "version": 1,
             "last_directory": "2026_12_25_15_00_00",
-            "convo_cursors": {"c1": "m1"},
-            "watches": {"c1": {"lat": 44.6488, "lon": -63.5752, "radius_km": 2.0}},
+            "convo_cursors": {"convo_secret_id": "m1"},
+            "watches": {"convo_secret_id": {"lat": 44.6488, "lon": -63.5752, "radius_km": 2.0}},
         }
         ciphertext = store.encrypt_state(sample)
         self.assertNotIn("44.6488", ciphertext)
-        self.assertNotIn("c1", ciphertext)
+        self.assertNotIn("convo_secret_id", ciphertext)
         self.assertEqual(store.decrypt_state(ciphertext), sample)
 
     def test_wrong_key_raises(self) -> None:
